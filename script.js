@@ -54,6 +54,171 @@
     } catch (e) {}
   }
 
+  /* ===== Mouvement « Verre et lumière » : apparitions au défilement, une seule fois =====
+     Actif seulement si <html> a la classe « motion » (ajoutée dans <head> quand le visiteur accepte le mouvement).
+     Rien n'est jamais caché dans le hero ni dans le cadre du formulaire. Seulement transform et opacity. */
+  var motion = (function () {
+    var root = document.documentElement;
+    var api = { on: false, forget: function () {}, observe: function (el, cb) { el.classList.add('m-in'); if (cb) cb(); } };
+    if (!root.classList.contains('motion') || !('IntersectionObserver' in window)) return api;
+    window.__dvMotion = true;
+    try {
+      var small = window.matchMedia('(max-width:699px)').matches;
+      var pending = [];
+      var unwatch = function (el) { var i = pending.indexOf(el); if (i > -1) pending.splice(i, 1); io.unobserve(el); ioBa.unobserve(el); };
+
+      // Titres : découpe en lignes au moment d'apparaître, puis remet le texte d'origine tel quel.
+      var revealLines = function (h) {
+        var go = function () {
+          var original = h.textContent;
+          if (h.children.length || !original.trim()) { h.classList.add('m-done'); return; }
+          var hadLabel = h.hasAttribute('aria-label');
+          var words = original.trim().split(/[ \t\r\n]+/);
+          h.style.height = h.getBoundingClientRect().height + 'px';   // hauteur figée pendant l'animation : aucun décalage de la page
+          h.textContent = '';
+          var spans = words.map(function (w, i) {
+            var s = document.createElement('span'); s.textContent = w; h.appendChild(s);
+            if (i < words.length - 1) h.appendChild(document.createTextNode(' '));
+            return s;
+          });
+          var lines = [], top = null;
+          spans.forEach(function (s) {
+            var y = s.offsetTop;
+            if (top === null || Math.abs(y - top) > 3) { lines.push([]); top = y; }
+            lines[lines.length - 1].push(s.textContent);
+          });
+          h.textContent = '';
+          if (!hadLabel) h.setAttribute('aria-label', original.trim());
+          lines.forEach(function (ws, i) {
+            var o = document.createElement('span'); o.className = 'm-line'; o.setAttribute('aria-hidden', 'true');
+            var inner = document.createElement('span'); inner.textContent = ws.join(' '); inner.style.setProperty('--m-i', i);
+            o.appendChild(inner); h.appendChild(o);
+          });
+          h.classList.add('m-split');
+          void h.offsetWidth;
+          h.classList.add('m-in');
+          var d = parseFloat(h.style.getPropertyValue('--m-d')) || 0;
+          setTimeout(function () {
+            h.textContent = original;
+            h.style.height = '';
+            if (!hadLabel) h.removeAttribute('aria-label');
+            h.classList.remove('m-split');
+            h.classList.add('m-done');
+          }, (lines.length - 1) * 90 + d * 80 + 1050);
+        };
+        if (document.fonts && document.fonts.status !== 'loaded') {
+          var done = false, once = function () { if (!done) { done = true; go(); } };
+          document.fonts.ready.then(once); setTimeout(once, 700);
+        } else go();
+      };
+
+      var reveal = function (el, instant) {
+        unwatch(el);
+        var type = el.getAttribute('data-m');
+        if (instant) {
+          el.classList.add('m-now', type === 'lines' ? 'm-done' : 'm-in');
+        } else if (type === 'lines') {
+          revealLines(el);
+        } else {
+          el.classList.add('m-in');
+          if (type === 'ba') {
+            var s = el.querySelector('.m-sheen');
+            var k = parseFloat(el.style.getPropertyValue('--m-d')) || 0;
+            if (s) setTimeout(function () { s.classList.add('m-go'); }, (small ? 950 : 1150) + k * 150);
+          }
+        }
+        if (el._mcb) { try { el._mcb(); } catch (e) {} }
+      };
+
+      // Les éléments qui arrivent ensemble s'enchaînent (haut → bas, gauche → droite), au maximum 4 pas.
+      var onEnter = function (entries) {
+        var list = [];
+        entries.forEach(function (en) { if (en.isIntersecting) list.push(en.target); });
+        if (!list.length) return;
+        list.sort(function (a, b) { var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return (ra.top - rb.top) || (ra.left - rb.left); });
+        list.forEach(function (el, k) { el.style.setProperty('--m-d', Math.min(k, 4)); reveal(el); });
+      };
+      var io = new IntersectionObserver(onEnter, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+      var ioBa = new IntersectionObserver(onEnter, { threshold: 0.35 });
+
+      api.on = true;
+      api.forget = unwatch;
+      api.observe = function (el, cb) {
+        if (cb) el._mcb = cb;
+        pending.push(el);
+        (el.getAttribute('data-m') === 'ba' ? ioBa : io).observe(el);
+      };
+
+      $$('.dv6 [data-m]').forEach(function (el) {
+        var type = el.getAttribute('data-m');
+        if (type === 'glint') return;
+        if (type === 'step') el.style.setProperty('--m-rule', el.style.borderTopColor || '#C8C8C8');
+        if (type === 'rules') {
+          el.style.setProperty('--m-rule', el.style.borderTopColor || 'rgba(255,255,255,.22)');
+          $$(':scope > li', el).forEach(function (li, i) { li.style.setProperty('--m-d', i); li.style.setProperty('--m-rule', li.style.borderBottomColor || 'rgba(255,255,255,.22)'); });
+        }
+        if (type === 'ba') {
+          var sh = document.createElement('i'); sh.className = 'm-sheen m-half'; sh.setAttribute('aria-hidden', 'true');
+          el.appendChild(sh);
+        }
+        api.observe(el);
+      });
+
+      // Retour sur une page déjà défilée (rechargement) : ce qui est au-dessus de l'écran s'affiche sans animation.
+      var sweep = function () { pending.slice().forEach(function (el) { if (el.getBoundingClientRect().bottom < 0) reveal(el, true); }); };
+      window.addEventListener('load', function () { sweep(); setTimeout(sweep, 400); });
+      window.addEventListener('pageshow', sweep);
+
+      // Hero : « le reflet » passe une fois sur le cadre de la vidéo (jamais pendant la lecture).
+      var frame = $('.dv6 [data-m="glint"]');
+      if (frame) {
+        var sheen = document.createElement('i'); sheen.className = 'm-sheen'; sheen.setAttribute('aria-hidden', 'true');
+        frame.appendChild(sheen);
+        var vid = $('[data-vsl-video]');
+        if (vid) vid.addEventListener('play', function () { sheen.classList.remove('m-go'); });
+        var ioG = new IntersectionObserver(function (en) {
+          if (!en[0].isIntersecting) return;
+          ioG.disconnect();
+          setTimeout(function () { if (!vid || vid.hidden) sheen.classList.add('m-go'); }, performance.now() < 2500 ? 1000 : 350);
+        }, { threshold: 0.3 });
+        ioG.observe(frame);
+      }
+    } catch (err) {
+      root.classList.remove('motion');
+      api.on = false;
+      api.observe = function (el, cb) { el.classList.add('m-in'); if (cb) cb(); };
+    }
+    return api;
+  })();
+
+  /* ===== Arrivée sur le formulaire : un signal lumineux autour du cadre, une fois par clic sur « Estimation » ===== */
+  (function () {
+    var panel = document.getElementById('formulaire');
+    if (!panel || !panel.animate || !panel.closest('.dv6')) return;
+    var ring = document.createElement('i'); ring.className = 'm-ring'; ring.setAttribute('aria-hidden', 'true');
+    panel.appendChild(ring);
+    var still = !window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    var token = 0;
+    var pulse = function () {
+      if (ring.getAnimations) ring.getAnimations().forEach(function (a) { a.cancel(); });
+      ring.animate(still
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }]
+        : [{ opacity: 0, transform: 'scale(.996)' }, { opacity: 1, transform: 'scale(1)', offset: 0.2 }, { opacity: 0, transform: 'scale(1.012)' }],
+        { duration: 1200, easing: 'ease-out' });
+    };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#formulaire"]');
+      if (!a) return;
+      var my = ++token, t0 = performance.now();
+      var target = parseFloat(window.getComputedStyle(panel).scrollMarginTop) || 0;
+      (function wait() {
+        if (my !== token) return;
+        if (Math.abs(panel.getBoundingClientRect().top - target) < 6 || performance.now() - t0 > 1600) { pulse(); return; }
+        requestAnimationFrame(wait);
+      })();
+    });
+  })();
+
   /* ===== En-tête, menu mobile, barre collante ===== */
   var header = $('[data-header]');
   var menuBtn = $('[data-menu-toggle]');
@@ -755,6 +920,7 @@
       { name: 'Patrick Demers', text: 'Bon prix', photos: ['avis-demers.webp'] }
     ];
     var all = false, cols = 0;
+    var seen = {};   // avis déjà apparus : ils restent affichés sans rejouer l'animation
     function n() { var w = window.innerWidth; return w < 560 ? 1 : w < 1000 ? 2 : 3; }
     function make(tag, css, text) {
       var e = document.createElement(tag);
@@ -788,17 +954,31 @@
     }
     function paint() {
       cols = n();
+      $$('[data-m]', colsBox).forEach(motion.forget);
       colsBox.textContent = '';
       var columns = [];
       for (var c = 0; c < cols; c++) {
         columns.push(colsBox.appendChild(make('div', 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:clamp(12px,1.4vw,16px)')));
       }
-      (all ? REVIEWS : REVIEWS.slice(0, cols === 1 ? 4 : 6)).forEach(function (r, i) { columns[i % cols].appendChild(card(r)); });
+      (all ? REVIEWS : REVIEWS.slice(0, cols === 1 ? 4 : 6)).forEach(function (r, i) {
+        var c = columns[i % cols].appendChild(card(r));
+        if (!motion.on) return;
+        c.setAttribute('data-m', 'card');
+        if (seen[i]) c.classList.add('m-in', 'm-now');
+        else motion.observe(c, function () { seen[i] = true; });
+      });
       if (toggle) toggle.setAttribute('aria-expanded', String(all));
       if (label) label.textContent = all ? 'Voir moins' : 'Voir plus d’avis';
       if (chev) chev.style.transform = all ? 'rotate(180deg)' : 'none';
     }
-    if (toggle) toggle.addEventListener('click', function () { all = !all; paint(); });
+    var wall = $('[data-wall]');
+    if (toggle) toggle.addEventListener('click', function () {
+      var h0 = wall ? wall.offsetHeight : 0;
+      all = !all; paint();
+      if (!all || !motion.on || !wall || !wall.animate) return;   // « Voir moins » reste instantané, comme avant
+      var h1 = wall.offsetHeight;
+      if (h1 !== h0) wall.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+    });
     window.addEventListener('resize', function () { if (n() !== cols) paint(); });
     paint();
   })();
@@ -807,11 +987,31 @@
   (function initFaq() {
     var btns = $$('[data-faq-btn]');
     if (!btns.length) return;
+    var still = !window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    function slide(panel, open) {
+      if (still || !panel.animate) { panel.hidden = !open; return; }
+      var a = panel._m;
+      if (a) { if (a._open !== open) { a._open = open; a.reverse(); } return; }   // clic pendant l'animation : repart dans l'autre sens, sans saut
+      if (open === !panel.hidden) return;
+      panel.hidden = false;
+      var shut = { height: '0px', paddingBottom: '0px', opacity: 0 };
+      var full = { height: panel.offsetHeight + 'px', paddingBottom: window.getComputedStyle(panel).paddingBottom, opacity: 1 };
+      panel.style.overflow = 'hidden';
+      a = panel.animate(open ? [shut, full] : [full, shut], { duration: open ? 300 : 220, easing: open ? 'cubic-bezier(.22,1,.36,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+      a._open = open;
+      panel._m = a;
+      a.onfinish = function () {
+        panel._m = null;
+        if (!a._open) panel.hidden = true;
+        panel.style.overflow = '';
+        a.cancel();
+      };
+    }
     function set(b, open) {
       var i = b.getAttribute('data-faq-btn');
       b.setAttribute('aria-expanded', String(open));
       var panel = $('[data-faq-panel="' + i + '"]');
-      if (panel) panel.hidden = !open;
+      if (panel) slide(panel, open);
       var ch = $('[data-faq-chevron="' + i + '"]');
       if (ch) ch.style.transform = open ? 'rotate(180deg)' : 'none';
     }
