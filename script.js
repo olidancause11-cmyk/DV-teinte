@@ -665,6 +665,33 @@
   }
   fillAttr();
 
+  /* ----- Appels : numéro réservé aux pubs + clic « Appeler » attribué à la pub ----- */
+  // AD_PHONE = numéro GoHighLevel affiché SEULEMENT aux visiteurs venus d'une pub (10 chiffres, ex. '4505551234').
+  // Vide = tout le monde voit le numéro principal. GHL enregistre chaque appel reçu sur ce numéro.
+  var AD_PHONE = '';
+  var MAIN_PHONE = '4508029892';
+  function fmtPhone(d) { return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6); }
+  function fmtPhoneShort(d) { return d.slice(0, 3) + ' ' + d.slice(3, 6) + '-' + d.slice(6); }
+  (function swapAdPhone() {
+    if (!/^\d{10}$/.test(AD_PHONE) || !currentAttr().ad) return;
+    $$('a[href="tel:' + MAIN_PHONE + '"]').forEach(function (link) {
+      link.setAttribute('href', 'tel:' + AD_PHONE);
+      if (link.hasAttribute('aria-label')) link.setAttribute('aria-label', link.getAttribute('aria-label').split(fmtPhoneShort(MAIN_PHONE)).join(fmtPhoneShort(AD_PHONE)));
+      var walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        node.nodeValue = node.nodeValue.split(fmtPhone(MAIN_PHONE)).join(fmtPhone(AD_PHONE)).split(fmtPhoneShort(MAIN_PHONE)).join(fmtPhoneShort(AD_PHONE));
+      }
+    });
+  })();
+  // Chaque clic sur un lien d'appel : événement Meta « Contact » (Meta le relie à la pub cliquée) avec Campagne / Ad set / Pub.
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+    if (!link) return;
+    var at = currentAttr();
+    track('Contact', { method: 'appel', cta_location: link.getAttribute('data-cta') || 'autre', campaign: at.campaign, adset: at.adset, ad: at.ad });
+  });
+
   /* ----- Canal direct vers la feuille (Google Apps Script) : la demande est enregistrée même si les services de courriel sont en panne ----- */
   var SHEET_URL = 'https://script.google.com/macros/s/AKfycbxeuyRaBoC6KFYjYLYAl8fIDSJIW1YC8jB4fOK5TwLjGXSh2c7fEyqS7rPKbztZ1aGh/exec';     // adresse de l'application web Apps Script (vide = canal désactivé)
   var SHEET_TOKEN = '061af63686ab8a97f58449939a631ce2f149c872f39f5b41';   // jeton partagé : il filtre le bruit, la vraie validation se fait côté Apps Script
@@ -752,6 +779,7 @@
     firstSuccess([deliver(data), saveToSheet(payload)])
       .then(function () {
         trackLead(a, eventId, fbp, fbc);                // Lead : seulement après un envoi réussi
+        sendToGhl(a, at);                               // GoHighLevel : contact + pub d'origine (n'empêche jamais la confirmation)
         try { localStorage.removeItem(KEY); localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
         finish();
       })
@@ -802,6 +830,25 @@
   function deliver(data) {
     // Web3Forms d'abord (FormSubmit a déjà livré des courriels vides), FormSubmit en secours
     return viaWeb3Forms(data).catch(function () { return viaFormSubmit(data); });
+  }
+
+  // Copie du lead dans GoHighLevel, avec Campagne / Ad set / Pub. En arrière-plan : une panne GHL ne bloque rien.
+  function sendToGhl(a, at) {
+    try {
+      fetch('/api/ghl-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          email: a.courriel.trim(),
+          phone: a.telephone,
+          firstName: a.prenom.trim(),
+          lastName: a.nom.trim(),
+          source: isCommercial() ? 'landing-commercial' : 'landing-residentiel',
+          campaign: at.campaign, adset: at.adset, ad: at.ad
+        })
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   function trackLead(a, eventId, fbp, fbc) {
