@@ -30,9 +30,9 @@
 .dv6 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-decoration:none;font-family:var(--font-heading);font-weight:var(--font-heading-weight);font-size:14px;line-height:1.2;color:var(--color-text);background:transparent;border:1px solid transparent;padding:var(--space-2) calc(var(--space-3) * 1.2);border-radius:var(--radius-md);}
 .dv6 .btn svg{display:block;}
 .dv6 .btn:disabled{opacity:.45;cursor:not-allowed;}
-.dv6 .btn-primary{background:var(--color-accent);color:var(--color-bg);}
-.dv6 .btn-primary:hover{background:var(--color-accent-600);}
-.dv6 .btn-primary:active{background:var(--color-accent-700);}
+.dv6 .btn-primary{background:var(--cta);color:var(--cta-text);}
+.dv6 .btn-primary:hover{background:var(--cta-hover);}
+.dv6 .btn-primary:active{background:var(--cta-hover);}
 .dv6 .input{width:100%;min-height:36px;padding:6px 10px;font:inherit;font-size:14px;color:var(--color-text);caret-color:var(--color-accent);background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-md);}
 .dv6 .input:hover{border-color:color-mix(in srgb,var(--color-text) 45%,transparent);}
 .dv6 .input:focus-visible{border-color:var(--color-accent);outline-offset:0;}
@@ -42,8 +42,8 @@
 /* états au survol / au clic repris du design */
 .dv6 .dvh57778a:hover{background:#FFFFFF !important;color:#080808 !important}
 .dv6 .dvh57778a:active{background:#E6E6E6 !important;color:#080808 !important}
-.dv6 .dvh897c14:hover{background:#1F3D66 !important;color:#FFFFFF !important}
-.dv6 .dvh897c14:active{background:#0D1F38 !important}
+.dv6 .dvh897c14:hover{background:var(--cta-hover) !important;color:var(--cta-text) !important}
+.dv6 .dvh897c14:active{background:var(--cta-hover) !important}
 .dv6 .dvhbad719:hover{background:#EEF2F7 !important}
 
 
