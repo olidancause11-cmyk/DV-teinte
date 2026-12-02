@@ -129,6 +129,60 @@
 .dv6 #formulaire{position:relative;}
 .dv6 .m-ring{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:0 0 0 2px #FFFFFF,0 0 34px 8px rgba(255,255,255,.3);}
 
+
+/* ===================================================================
+   SECTION TARIFS « Combien ça coûte vraiment ? » (entre les avis et la FAQ)
+   Tout est limité aux classes .tf-* : aucune autre section n'est touchée.
+   Mobile d'abord : une liste de prix lisible d'un coup d'œil ; 3 colonnes à partir de 900 px.
+   =================================================================== */
+.dv6 .tf{background:#FFFFFF;color:#080808;padding:clamp(64px,8vw,112px) 0;border-bottom:1px solid #E4E4E0;}
+.dv6 .tf-in{max-width:1280px;margin:0 auto;padding:0 clamp(20px,5vw,64px);}
+.dv6 .tf-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px clamp(40px,6vw,96px);}
+.dv6 .tf-eyebrow{display:block;font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#132A4A;}
+.dv6 .tf-h2{margin:clamp(16px,2vw,24px) 0 0;font-size:clamp(32px,4vw,56px);line-height:1.04;letter-spacing:-.035em;max-width:14ch;text-wrap:balance;color:#080808;}
+.dv6 .tf-sub{margin:0;max-width:38ch;font-size:clamp(17px,1.4vw,19px);line-height:1.5;color:#4A4A4A;}
+
+.dv6 .tf-list{list-style:none;margin:clamp(36px,5vw,64px) 0 0;padding:0;display:grid;grid-template-columns:1fr;}
+.dv6 .tf-item{display:flex;flex-direction:column;gap:6px;padding:22px 0 24px;border-top:1px solid #C8C8C8;}
+.dv6 .tf-item:last-child{border-bottom:1px solid #C8C8C8;}
+.dv6 .tf-mid{border-top-color:#997238;box-shadow:inset 0 1px 0 #997238;}
+.dv6 .tf-tag{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#132A4A;}
+.dv6 .tf-what{margin:0;font-size:17px;line-height:1.45;color:#4A4A4A;}
+.dv6 .tf-price{margin:10px 0 0;font-size:clamp(30px,8.4vw,38px);font-weight:800;line-height:1.05;letter-spacing:-.035em;color:#080808;}
+.dv6 .tf-price > span{white-space:nowrap;}
+.dv6 .tf-to{font-weight:400;color:#6A6A6A;}
+.dv6 .tf-plus{display:inline-block;font-size:16px;font-weight:700;letter-spacing:0;color:#4A4A4A;vertical-align:.1em;}
+
+.dv6 .tf-more{margin-top:clamp(40px,5vw,64px);display:grid;grid-template-columns:1fr;gap:32px;}
+.dv6 .tf-h3{margin:0;font-size:clamp(20px,1.8vw,24px);font-weight:800;line-height:1.2;letter-spacing:-.02em;color:#080808;}
+.dv6 .tf-factors{list-style:none;margin:16px 0 0;padding:0;counter-reset:tf;}
+.dv6 .tf-factors li{display:flex;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid #E4E4E0;font-size:17px;line-height:1.45;color:#2A2A2A;}
+.dv6 .tf-factors li:first-child{border-top:1px solid #E4E4E0;}
+.dv6 .tf-factors li::before{counter-increment:tf;content:"0" counter(tf);flex:none;width:2.2ch;font-size:14px;font-weight:800;letter-spacing:.02em;color:#132A4A;}
+.dv6 .tf-note{align-self:start;background:#F7F7F5;border-left:2px solid #997238;padding:clamp(22px,2.6vw,32px);}
+.dv6 .tf-note-main{margin:0;font-size:clamp(20px,1.8vw,24px);font-weight:700;line-height:1.3;letter-spacing:-.015em;color:#080808;}
+.dv6 .tf-note-main strong{font-weight:800;}
+.dv6 .tf-legal{margin:14px 0 0;font-size:14px;line-height:1.45;color:#5A5A5A;}
+
+.dv6 .tf-foot{margin-top:clamp(40px,5vw,64px);padding-top:clamp(24px,3vw,32px);border-top:1px solid #C8C8C8;display:flex;flex-direction:column;align-items:stretch;gap:24px;}
+.dv6 .tf-reassure{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.4;color:#2A2A2A;}
+.dv6 .tf-reassure li{display:flex;align-items:baseline;gap:12px;}
+.dv6 .tf-reassure li::before{content:"";flex:none;width:6px;height:6px;background:#997238;transform:translateY(-2px);}
+.dv6 .tf-reassure strong{font-weight:700;color:#080808;}
+.dv6 .tf-cta{width:100%;}
+
+@media (min-width:900px){
+  .dv6 .tf-list{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(32px,4vw,64px);}
+  .dv6 .tf-item{padding:24px 0 0;}
+  .dv6 .tf-item:last-child{border-bottom:0;}
+  .dv6 .tf-price{margin-top:auto;padding-top:clamp(24px,2.6vw,36px);font-size:clamp(36px,3.6vw,52px);}
+  .dv6 .tf-hi{display:block;}
+  .dv6 .tf-more{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:clamp(40px,6vw,96px);}
+  .dv6 .tf-note{margin-top:44px;}
+  .dv6 .tf-foot{flex-direction:row;align-items:center;justify-content:space-between;gap:24px 40px;}
+  .dv6 .tf-cta{width:auto;flex:none;}
+}
+
 @media print{
   .motion .dv6 [data-m],.motion .dv6 [data-m] > *{opacity:1 !important;transform:none !important;}
   .motion .dv6 [data-m]::before,.motion .dv6 [data-m] > li::after{transform:none !important;}
