@@ -665,6 +665,15 @@
   }
   fillAttr();
 
+  /* ----- Appels : clic « Appeler » attribué à la pub ----- */
+  // Chaque clic sur un lien d'appel : événement Meta « Contact » (Meta le relie à la pub cliquée) avec Campagne / Ad set / Pub.
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+    if (!link) return;
+    var at = currentAttr();
+    track('Contact', { method: 'appel', cta_location: link.getAttribute('data-cta') || 'autre', campaign: at.campaign, adset: at.adset, ad: at.ad });
+  });
+
   /* ----- Canal direct vers la feuille (Google Apps Script) : la demande est enregistrée même si les services de courriel sont en panne ----- */
   var SHEET_URL = 'https://script.google.com/macros/s/AKfycbxeuyRaBoC6KFYjYLYAl8fIDSJIW1YC8jB4fOK5TwLjGXSh2c7fEyqS7rPKbztZ1aGh/exec';     // adresse de l'application web Apps Script (vide = canal désactivé)
   var SHEET_TOKEN = '061af63686ab8a97f58449939a631ce2f149c872f39f5b41';   // jeton partagé : il filtre le bruit, la vraie validation se fait côté Apps Script
