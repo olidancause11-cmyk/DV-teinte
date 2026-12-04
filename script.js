@@ -845,6 +845,12 @@
     form.hidden = true;
     var thanks = $('[data-est-thanks]');
     thanks.hidden = false;
+    // Délai de rappel selon l'heure de Montréal : 30 min de 10h à 20h, sinon dès 10h (aucune promesse impossible à tenir).
+    try {
+      var when = $('[data-est-when]', thanks);
+      var h = +new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
+      if (when && (h < 10 || h >= 20)) when.textContent = h < 10 ? 'ce matin dès 10h' : 'demain dès 10h';
+    } catch (e) {}
     if (card.getBoundingClientRect().top < 72) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
