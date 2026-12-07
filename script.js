@@ -1056,7 +1056,21 @@
       hid.value = cur < 0 ? '' : chips[cur].textContent.trim();
     }
     chips.forEach(function (c, i) { c.addEventListener('click', function () { cur = cur === i ? -1 : i; paint(); }); });
+    // ?probleme=intimite | chaleur | uv | eblouissement : choix présélectionné (le visiteur peut le changer ou le retirer)
+    var pre = goalFromQuery(location.search, chips.map(function (c) { return c.textContent; }));
+    if (pre > -1) { cur = pre; paint(); }
   })();
+
+  /* probleme:debut — fonction pure, testée dans test/probleme.test.js */
+  function goalFromQuery(search, labels) {
+    var norm = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); };
+    var want = '';
+    try { want = norm(new URLSearchParams(search || '').get('probleme')); } catch (e) { return -1; }
+    if (['intimite', 'chaleur', 'uv', 'eblouissement'].indexOf(want) === -1) return -1;
+    for (var i = 0; i < labels.length; i++) if (norm(labels[i]) === want) return i;
+    return -1;
+  }
+  /* probleme:fin */
 
   render();
 })();
