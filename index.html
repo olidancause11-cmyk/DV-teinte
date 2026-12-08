@@ -45,6 +45,8 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
+/* Aucun evenement devine automatiquement par Meta : seuls ceux du code partent (Lead seulement si le prospect est qualifie). */
+fbq('set', 'autoConfig', false, '2124310018118605');
 fbq('init', '2124310018118605');
 fbq('track', 'PageView');
 </script>
@@ -319,41 +321,89 @@ fbq('track', 'PageView');
         </ul>
       </div>
       <div id="formulaire" style="flex:1 1 460px;min-width:0;background:#FFFFFF;color:#080808;padding:clamp(20px,4vw,44px)">
-        <form data-est-form data-fullname data-email-optional action="https://formsubmit.co/contact@dvteinte.com" method="POST" style="display:flex;flex-direction:column;gap:22px">
-            <div><label for="v2-nom" style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;color:#080808">Nom complet</label><input id="v2-nom" name="nomcomplet" data-field="nomcomplet" required autocomplete="name" class="input" style="min-height:58px;font-size:18px;padding:14px 16px;background:#FFFFFF;border:2px solid #CFCFCF"></div>
-            <div><label for="v2-tel" style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;color:#080808">Téléphone</label><input id="v2-tel" name="telephone" data-field="telephone" type="tel" required autocomplete="tel" inputmode="tel" class="input" style="min-height:58px;font-size:18px;padding:14px 16px;background:#FFFFFF;border:2px solid #CFCFCF"></div>
-            <div><label for="v2-mail" style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;color:#080808">Courriel <span style="font-weight:400;color:#6A6A6A">(facultatif)</span></label><input id="v2-mail" name="email" data-field="courriel" type="email" autocomplete="email" class="input" style="min-height:58px;font-size:18px;padding:14px 16px;background:#FFFFFF;border:2px solid #CFCFCF"></div>
-            <fieldset style="border:0;margin:0;padding:0">
-              <legend style="font-size:18px;font-weight:800;margin-bottom:12px;padding:0">Problème principal</legend>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(max(130px,30%),1fr));gap:8px">
-                <button type="button" data-chip="0" aria-pressed="false" style="min-height:56px;padding:12px;font:inherit;font-size:16px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;border:2px solid #CFCFCF;background:#FFFFFF;color:#080808">Chaleur</button>
-                <button type="button" data-chip="1" aria-pressed="false" style="min-height:56px;padding:12px;font:inherit;font-size:16px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;border:2px solid #CFCFCF;background:#FFFFFF;color:#080808">Intimité</button>
-                <button type="button" data-chip="2" aria-pressed="false" style="min-height:56px;padding:12px;font:inherit;font-size:16px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;border:2px solid #CFCFCF;background:#FFFFFF;color:#080808">UV</button>
-                <button type="button" data-chip="3" aria-pressed="false" style="min-height:56px;padding:12px;font:inherit;font-size:16px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;border:2px solid #CFCFCF;background:#FFFFFF;color:#080808">Éblouissement</button>
-                <button type="button" data-chip="4" aria-pressed="false" style="min-height:56px;padding:12px;font:inherit;font-size:16px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;border:2px solid #CFCFCF;background:#FFFFFF;color:#080808">Plusieurs</button>
-                <button type="button" data-chip="5" aria-pressed="false" style="min-height:56px;padding:12px;font:inherit;font-size:16px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;border:2px solid #CFCFCF;background:#FFFFFF;color:#080808">Je ne sais pas</button>
-              </div>
-            </fieldset>
-            <div><label for="v4-msg" style="display:block;font-size:16px;font-weight:700;margin-bottom:8px;color:#080808">Message <span style="font-weight:400;color:#6A6A6A">(facultatif)</span></label><textarea id="v4-msg" name="message" data-field="message" maxlength="1500" rows="3" class="input" style="min-height:96px;font-size:18px;padding:14px 16px;background:#FFFFFF;border:2px solid #CFCFCF;resize:vertical"></textarea></div>
-                        <input type="hidden" name="objectif" data-objectif value="">
-            <input name="_honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" class="honeypot" data-hp>
-            <input type="hidden" name="type_de_projet" data-hidden="projet" value="Résidentiel">
-            <input type="hidden" name="CAMPAIGN" data-attr="campaign" value="">
-            <input type="hidden" name="ADSET" data-attr="adset" value="">
-            <input type="hidden" name="AD" data-attr="ad" value="">
-            <input type="hidden" name="_subject" value="Nouvelle demande d’estimation — DV Teinte">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_captcha" value="false">
-            <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px">
-              <button type="submit" data-est-submit class="btn btn-primary" style="width:100%;min-height:68px;font-size:18px;padding:18px 22px;justify-content:space-between;text-align:left;gap:16px;color:var(--cta-text)">
-                <span data-btn-label>Obtenir mon estimation gratuite</span>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" style="flex:none"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        <form data-est-form data-fullname novalidate action="https://formsubmit.co/contact@dvteinte.com" method="POST" class="qf">
+          <div class="qf-top">
+            <button type="button" class="qf-back" data-qf-back hidden><span aria-hidden="true">←</span> Retour</button>
+            <span class="qf-count" data-qf-count aria-live="polite">Étape 1 de 6</span>
+          </div>
+          <div class="qf-bar" role="progressbar" aria-label="Progression du formulaire" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" data-qf-bar><i data-qf-fill></i></div>
+          <noscript><p class="qf-noscript">Pour remplir ce formulaire, activez JavaScript ou appelez-nous au <a href="tel:4508029892">450 802-9892</a>.</p></noscript>
+
+          <div class="qf-step" data-qf-step="1" data-q="probleme">
+            <h3 class="qf-q" id="qf-q1" tabindex="-1">Quel problème souhaitez-vous régler avec vos fenêtres?</h3>
+            <div class="qf-opts" role="group" aria-labelledby="qf-q1">
+              <button type="button" class="qf-opt" data-v="intimite" aria-pressed="false">Manque d’intimité</button>
+              <button type="button" class="qf-opt" data-v="chaleur" aria-pressed="false">Chaleur excessive</button>
+              <button type="button" class="qf-opt" data-v="eblouissement" aria-pressed="false">Éblouissement</button>
+              <button type="button" class="qf-opt" data-v="uv" aria-pressed="false">Protection contre les UV</button>
+              <button type="button" class="qf-opt" data-v="plusieurs" aria-pressed="false">Plusieurs de ces problèmes</button>
+            </div>
+          </div>
+
+          <div class="qf-step" data-qf-step="2" data-q="proprietaire" hidden>
+            <h3 class="qf-q" id="qf-q2" tabindex="-1">Êtes-vous propriétaire du bâtiment?</h3>
+            <div class="qf-opts" role="group" aria-labelledby="qf-q2">
+              <button type="button" class="qf-opt" data-v="oui" aria-pressed="false">Oui</button>
+              <button type="button" class="qf-opt" data-v="non" aria-pressed="false">Non</button>
+            </div>
+          </div>
+
+          <div class="qf-step" data-qf-step="3" data-q="fenetres" hidden>
+            <h3 class="qf-q" id="qf-q3" tabindex="-1">Combien de fenêtres souhaitez-vous faire teinter?</h3>
+            <div class="qf-opts" role="group" aria-labelledby="qf-q3">
+              <button type="button" class="qf-opt" data-v="1-2" aria-pressed="false">1 à 2 fenêtres</button>
+              <button type="button" class="qf-opt" data-v="3-5" aria-pressed="false">3 à 5 fenêtres</button>
+              <button type="button" class="qf-opt" data-v="6-10" aria-pressed="false">6 à 10 fenêtres</button>
+              <button type="button" class="qf-opt" data-v="11-plus" aria-pressed="false">11 fenêtres et plus</button>
+            </div>
+          </div>
+
+          <div class="qf-step" data-qf-step="4" data-q="delai" hidden>
+            <h3 class="qf-q" id="qf-q4" tabindex="-1">Quand souhaitez-vous faire réaliser votre projet?</h3>
+            <div class="qf-opts" role="group" aria-labelledby="qf-q4">
+              <button type="button" class="qf-opt" data-v="des-que-possible" aria-pressed="false">Dès que possible</button>
+              <button type="button" class="qf-opt" data-v="2-semaines" aria-pressed="false">Dans les deux prochaines semaines</button>
+              <button type="button" class="qf-opt" data-v="30-jours" aria-pressed="false">Dans les 30 prochains jours</button>
+              <button type="button" class="qf-opt" data-v="prochains-mois" aria-pressed="false">Dans les prochains mois</button>
+              <button type="button" class="qf-opt" data-v="renseignement" aria-pressed="false">Je me renseigne seulement</button>
+            </div>
+          </div>
+
+          <div class="qf-step" data-qf-step="5" data-q="budget" hidden>
+            <h3 class="qf-q" id="qf-q5" tabindex="-1">Quel budget prévoyez-vous pour votre projet?</h3>
+            <div class="qf-opts" role="group" aria-labelledby="qf-q5">
+              <button type="button" class="qf-opt" data-v="moins-500" aria-pressed="false">Moins de 500 $</button>
+              <button type="button" class="qf-opt" data-v="500-1000" aria-pressed="false">Entre 500 $ et 1 000 $</button>
+              <button type="button" class="qf-opt" data-v="1000-2000" aria-pressed="false">Entre 1 000 $ et 2 000 $</button>
+              <button type="button" class="qf-opt" data-v="2000-plus" aria-pressed="false">2 000 $ et plus</button>
+            </div>
+          </div>
+
+          <div class="qf-step qf-last" data-qf-step="6" hidden>
+            <h3 class="qf-q" id="qf-q6" tabindex="-1">Vos coordonnées</h3>
+            <div><label for="v2-nom" class="qf-label">Nom complet</label><input id="v2-nom" name="nomcomplet" data-field="nomcomplet" required autocomplete="name" enterkeyhint="next" maxlength="120" aria-describedby="err-nom" class="input qf-input"><p id="err-nom" class="qf-err" data-err="nomcomplet" hidden>Entrez votre nom.</p></div>
+            <div><label for="v2-tel" class="qf-label">Numéro de téléphone</label><input id="v2-tel" name="telephone" data-field="telephone" type="tel" required autocomplete="tel" inputmode="tel" enterkeyhint="next" maxlength="30" aria-describedby="err-tel" class="input qf-input"><p id="err-tel" class="qf-err" data-err="telephone" hidden>Entrez un numéro de téléphone valide (10 chiffres).</p></div>
+            <div><label for="v2-mail" class="qf-label">Courriel</label><input id="v2-mail" name="email" data-field="courriel" type="email" required autocomplete="email" enterkeyhint="send" maxlength="254" aria-describedby="err-mail" class="input qf-input"><p id="err-mail" class="qf-err" data-err="courriel" hidden>Entrez un courriel valide.</p></div>
+            <div class="qf-send">
+              <button type="submit" data-est-submit class="btn btn-primary qf-submit">
+                <span data-btn-label>Obtenir mon estimation gratuite à domicile</span>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" style="flex:none" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
               </button>
-              <span style="font-size:16px;color:#4A4A4A">On vous rappelle dans les 30 min entre 10h et 20h</span>
+              <span class="qf-note">On vous rappelle dans les 30 min entre 10h et 20h</span>
               <p data-send-err role="alert" hidden style="margin:0;font-size:16px;color:#B3261E">Une erreur est survenue lors de l’envoi. Veuillez réessayer ou nous appeler au 450 802-9892.</p>
               <span data-promo hidden style="font-size:16px;color:#080808;padding-top:14px;border-top:2px solid #EDEDED"><strong>Promotion en cours :</strong> jusqu’à 400 $ de rabais selon la grandeur du projet.</span>
             </div>
-          </form>
+          </div>
+
+          <input name="_honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" class="honeypot" data-hp>
+          <input type="hidden" name="type_de_projet" data-hidden="projet" value="Résidentiel">
+          <input type="hidden" name="CAMPAIGN" data-attr="campaign" value="">
+          <input type="hidden" name="ADSET" data-attr="adset" value="">
+          <input type="hidden" name="AD" data-attr="ad" value="">
+          <input type="hidden" name="_subject" value="Nouvelle demande d’estimation — DV Teinte">
+          <input type="hidden" name="_template" value="table">
+          <input type="hidden" name="_captcha" value="false">
+        </form>
         <div data-est-thanks hidden style="display:flex;flex-direction:column;gap:14px;padding:12px 0">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#132A4A" stroke-width="2.5" stroke-linecap="square"><path d="M20 6 9 17l-5-5"></path></svg>
             <h3 style="font-size:28px;line-height:1.15;margin:0">Merci, votre demande est reçue.</h3>

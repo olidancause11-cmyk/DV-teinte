@@ -73,6 +73,18 @@ function validAnswers(a) {
   return out;
 }
 
+// Qualification d'un prospect : les QUATRE conditions sont obligatoires (mêmes listes que dans script.js).
+var QUALIFYING = {
+  proprietaire: ['oui'],
+  fenetres: ['3-5', '6-10', '11-plus'],
+  delai: ['des-que-possible', '2-semaines', '30-jours'],
+  budget: ['500-1000', '1000-2000', '2000-plus']
+};
+function isQualified(q) {
+  if (!q || typeof q !== 'object' || Array.isArray(q)) return false;
+  return Object.keys(QUALIFYING).every(function (k) { return typeof q[k] === 'string' && QUALIFYING[k].indexOf(q[k]) > -1; });
+}
+
 // Données client normalisées puis hachées (SHA-256), comme l'exige Meta. À appeler avec validateIdentity().
 function buildUserData(body) {
   var userData = {};
@@ -112,7 +124,7 @@ async function sendEvent(pixelId, token, event) {
   var metaRes = await fetch('https://graph.facebook.com/v20.0/' + pixelId + '/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: [event], access_token: token })
+    body: JSON.stringify({ data: Array.isArray(event) ? event : [event], access_token: token })
   });
   var metaJson = await metaRes.json().catch(function () { return {}; });
   return { ok: metaRes.ok, json: metaJson };
@@ -150,5 +162,5 @@ function rateLimited(req, max, windowMs, bucket) {
 
 module.exports = {
   sha256, normPhone, buildUserData, parseBody, sendEvent, hostAllowed, originAllowed, rateLimited,
-  clean, validPhone, validEmail, validateIdentity, validEventId, validTestCode, validAnswers, isJson
+  clean, validPhone, validEmail, validateIdentity, validEventId, validTestCode, validAnswers, isJson, isQualified
 };

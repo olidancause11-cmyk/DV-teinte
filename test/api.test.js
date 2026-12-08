@@ -38,7 +38,8 @@ function mockEnv(env) {
 const good = () => ({
   phone: '450 802-9892', email: 'Marie@Example.com', firstName: 'Marie', lastName: 'Tremblay',
   eventId: '123e4567-e89b-12d3-a456-426614174000', eventSourceUrl: 'https://dvteinte.com/?fbclid=x',
-  contentName: 'Estimation résidentielle', answers: { type_projet: 'Résidentiel' }
+  contentName: 'Estimation résidentielle', answers: { type_projet: 'Résidentiel' },
+  qualification: { proprietaire: 'oui', fenetres: '3-5', delai: '30-jours', budget: '500-1000' }
 });
 const SECRET = 'un-secret-assez-long-123456';
 
@@ -123,6 +124,33 @@ test('lead : aucune information interne dans les réponses', async () => {
   mockEnv({ pixel: '' });
   const r2 = await call(lead, { body: good() });
   assert.equal(r2.code, 503); assert.deepEqual(r2.json, { success: false });
+});
+
+test('lead : prospect qualifié = Lead + QualifiedLead, une seule requête, identifiants liés', async () => {
+  mockEnv();
+  const r = await call(lead, { body: good() });
+  assert.equal(r.code, 200); assert.equal(metaCalls.length, 1);
+  const events = metaCalls[0].body.data;
+  assert.deepEqual(events.map((e) => e.event_name), ['Lead', 'QualifiedLead']);
+  assert.equal(events[1].event_id, 'qualified_' + events[0].event_id);
+});
+
+test('lead : chaque réponse disqualifiante (ou absente) = rien n\'est envoyé à Meta', async () => {
+  mockEnv();
+  const cases = [
+    { proprietaire: 'non' }, { fenetres: '1-2' }, { delai: 'prochains-mois' }, { delai: 'renseignement' }, { budget: 'moins-500' },
+    { budget: undefined }, { fenetres: ['3-5'] }
+  ];
+  for (const c of cases) {
+    const b = good(); Object.assign(b.qualification, c);
+    const r = await call(lead, { body: b });
+    assert.equal(r.code, 200, JSON.stringify(c));
+  }
+  for (const q of [undefined, null, 'qualifié', []]) {
+    const b = good(); b.qualification = q;
+    await call(lead, { body: b });
+  }
+  assert.equal(metaCalls.length, 0);
 });
 
 // ───── /api/capi-qualified-lead (route privée) ─────

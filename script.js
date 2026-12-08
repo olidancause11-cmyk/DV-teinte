@@ -524,63 +524,131 @@
     });
   }
 
-  /* ===== Formulaire d’estimation : une seule étape (prénom, nom, téléphone, courriel, message) ===== */
+  /* ===== Formulaire d’estimation : qualification en 6 étapes (une question par étape, puis les coordonnées) ===== */
   var form = $('[data-est-form]');
   var section = $('[data-est-section]');
   if (!form) return;
 
-  var KEY = 'dvteinte_estimation_v7';
+  var KEY = 'dvteinte_estimation_v8';
+  var LAST_STEP = 6;
+  var QUESTIONS = ['probleme', 'proprietaire', 'fenetres', 'delai', 'budget'];   // étapes 1 à 5, dans l'ordre
+  // Réponses qui qualifient un prospect : les QUATRE conditions doivent être remplies (le problème ne compte pas).
+  // La même règle est revérifiée côté serveur (api/_meta.js) : les deux listes doivent rester identiques.
+  var QUALIFYING = {
+    proprietaire: ['oui'],
+    fenetres: ['3-5', '6-10', '11-plus'],
+    delai: ['des-que-possible', '2-semaines', '30-jours'],
+    budget: ['500-1000', '1000-2000', '2000-plus']
+  };
   var est = {
     showErr: false, sending: false, submitted: false,
     projet: 'Résidentiel',   // devient « Commercial » seulement via le bouton de la section commerciale
-    a: { prenom: '', nom: '', nomcomplet: '', telephone: '', courriel: '', message: '' }
+    step: 1, q: {},
+    a: { prenom: '', nom: '', nomcomplet: '', telephone: '', courriel: '' }
   };
-  // Données personnelles : le brouillon (nom, téléphone, courriel, message) n'est gardé que 24 h sur l'appareil, puis effacé
+  // Données personnelles : le brouillon (réponses, nom, téléphone, courriel) n'est gardé que 24 h sur l'appareil, puis effacé
+  try { localStorage.removeItem('dvteinte_estimation_v7'); } catch (e) {}
   var DRAFT_TTL = 24 * 3600 * 1000;
   try {
     var saved = localStorage.getItem(KEY);
     if (saved) {
       var d = JSON.parse(saved);
-      if (d && d.t && d.a && Date.now() - d.t < DRAFT_TTL) est.a = Object.assign(est.a, d.a);
-      else localStorage.removeItem(KEY);
+      if (d && d.t && d.a && Date.now() - d.t < DRAFT_TTL) {
+        est.a = Object.assign(est.a, d.a);
+        est.q = Object.assign({}, d.q);
+        est.step = d.step || 1;
+      } else localStorage.removeItem(KEY);
     }
   } catch (e) {}
 
   var hpInput = $('[data-hp]', form);
   var submitBtn = $('[data-est-submit]', form);
   var card = $('#formulaire');
-  var persist = function () { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), a: est.a })); } catch (e) {} };
+  var persist = function () { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), a: est.a, q: est.q, step: est.step })); } catch (e) {} };
   var digits = function (v) { return (v || '').replace(/\D/g, ''); };
   var isCommercial = function () { return est.projet === 'Commercial'; };
 
-  // nouveau formulaire : un seul champ « Nom complet » (le prénom est le premier mot) et courriel facultatif
-  var fullName = form.hasAttribute('data-fullname');
-  var emailOptional = form.hasAttribute('data-email-optional');
+  // un seul champ « Nom complet » : le prénom est le premier mot
   function syncName() {
-    if (!fullName) return;
     var n = (est.a.nomcomplet || '').trim().replace(/\s+/g, ' ');
     var i = n.indexOf(' ');
     est.a.prenom = i < 0 ? n : n.slice(0, i);
     est.a.nom = i < 0 ? '' : n.slice(i + 1);
   }
-  function chosenGoal() { var g = $('[data-objectif]', form); return g ? g.value : ''; }
-  function goalPrefix() { var g = chosenGoal(); return g ? '[Problème principal : ' + g + '] ' : ''; }
-  var ERR_MSG = { nomcomplet: 'Entrez votre nom.', telephone: 'Entrez un numéro de téléphone valide (10 chiffres).', courriel: 'Entrez un courriel valide.' };
   function errors() {
     var a = est.a, e = {};
     syncName();
-    if (fullName) { if (!(a.nomcomplet || '').trim()) e.nomcomplet = true; }
-    else {
-      if (!a.prenom.trim()) e.prenom = true;
-      if (!a.nom.trim()) e.nom = true;
-    }
+    if ((a.nomcomplet || '').trim().length < 2) e.nomcomplet = true;
     var d = digits(a.telephone);
     // numéro nord-américain : 10 chiffres, ou 11 chiffres s’il commence par l’indicatif 1 (jamais 10 chiffres avec un 1 au début)
     if (!((d.length === 10 && d[0] !== '1') || (d.length === 11 && d[0] === '1'))) e.telephone = true;
-    if (!(emailOptional && !a.courriel.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.courriel.trim())) e.courriel = true;
+    if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/.test((a.courriel || '').trim())) e.courriel = true;
     return e;
   }
 
+  /* ----- Étapes de qualification ----- */
+  var stepEls = $$('[data-qf-step]', form);
+  var backBtn = $('[data-qf-back]', form);
+  var advanceTimer = 0;
+  function optionsOf(key) { return $$('[data-q="' + key + '"] .qf-opt', form); }
+  function answerLabel(key) {
+    var found = optionsOf(key).filter(function (b) { return b.getAttribute('data-v') === est.q[key]; })[0];
+    return found ? found.textContent.trim() : '';
+  }
+  // première question sans réponse valide (6 = toutes répondues)
+  function firstMissingStep() {
+    for (var i = 0; i < QUESTIONS.length; i++) if (!answerLabel(QUESTIONS[i])) return i + 1;
+    return LAST_STEP;
+  }
+  function isQualified() {
+    return Object.keys(QUALIFYING).every(function (k) { return QUALIFYING[k].indexOf(est.q[k]) > -1; });
+  }
+  function summary() {
+    return 'Qualification : ' + (isQualified() ? 'QUALIFIÉ' : 'non qualifié') +
+      ' | Problème : ' + answerLabel('probleme') + ' | Propriétaire : ' + answerLabel('proprietaire') +
+      ' | Fenêtres : ' + answerLabel('fenetres') + ' | Délai : ' + answerLabel('delai') + ' | Budget : ' + answerLabel('budget');
+  }
+  function paintOptions() {
+    QUESTIONS.forEach(function (key) {
+      optionsOf(key).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === est.q[key])); });
+    });
+  }
+  // dir : 1 = avance, -1 = recule, 0 = affichage initial (sans animation ni déplacement du focus)
+  function showStep(n, dir) {
+    clearTimeout(advanceTimer);
+    est.step = Math.max(1, Math.min(LAST_STEP, n));
+    var current = null;
+    stepEls.forEach(function (el) {
+      var on = +el.getAttribute('data-qf-step') === est.step;
+      el.hidden = !on;
+      el.classList.remove('qf-in', 'qf-in-back');
+      if (on) current = el;
+    });
+    backBtn.hidden = est.step === 1;
+    $('[data-qf-count]', form).textContent = 'Étape ' + est.step + ' de ' + LAST_STEP;
+    $('[data-qf-bar]', form).setAttribute('aria-valuenow', String(est.step));
+    $('[data-qf-fill]', form).style.transform = 'scaleX(' + (est.step / LAST_STEP) + ')';
+    if (!dir || !current) return;
+    void current.offsetWidth;
+    current.classList.add(dir > 0 ? 'qf-in' : 'qf-in-back');
+    persist();
+    var title = $('.qf-q', current);
+    if (title) title.focus({ preventScroll: true });
+    // le haut du formulaire reste visible même si l'étape précédente était plus longue
+    if (card.getBoundingClientRect().top < 72) card.scrollIntoView({ block: 'start' });
+  }
+  QUESTIONS.forEach(function (key, i) {
+    optionsOf(key).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (est.step !== i + 1) return;                 // jamais deux sauts pour un double clic
+        est.q[key] = b.getAttribute('data-v');
+        paintOptions(); persist();
+        clearTimeout(advanceTimer);
+        advanceTimer = setTimeout(function () { showStep(i + 2, 1); }, 220);   // le temps de voir son choix
+      });
+    });
+  });
+  backBtn.addEventListener('click', function () { showStep(est.step - 1, -1); });
   function render() {
     var label = $('[data-est-label]', form);
     if (label) label.textContent = isCommercial() ? 'Soumission commerciale' : 'Demande d’estimation gratuite';
@@ -588,7 +656,8 @@
     if (hid) hid.value = est.projet;
     submitBtn.disabled = est.sending;
     var btnLabel = $('[data-btn-label]', submitBtn) || submitBtn;
-    btnLabel.textContent = est.sending ? 'Envoi…' : 'Obtenir mon estimation gratuite';
+    btnLabel.textContent = est.sending ? 'Envoi…' : 'Obtenir mon estimation gratuite à domicile';
+    backBtn.disabled = est.sending;
     var errs = est.showErr ? errors() : {};
     $$('[data-field]', form).forEach(function (inp) {
       var k = inp.getAttribute('data-field');
@@ -601,7 +670,6 @@
   $$('[data-field]', form).forEach(function (inp) {
     inp.value = est.a[inp.getAttribute('data-field')] || '';
     inp.addEventListener('input', function () {
-      if (inp.setCustomValidity) inp.setCustomValidity('');
       est.a[inp.getAttribute('data-field')] = inp.value;
       persist();
       if (est.showErr) render();
@@ -681,8 +749,8 @@
   function sheetPayload(a, eventId, at) {
     return {
       token: SHEET_TOKEN, hp: '', eventId: eventId,
-      prenom: a.prenom.trim(), nom: a.nom.trim(), telephone: a.telephone.trim(), courriel: a.courriel.trim(),
-      message: (goalPrefix() + a.message.trim()).trim().slice(0, 1500), projet: est.projet,
+      prenom: a.prenom.trim(), nom: a.nom.trim() || '—', telephone: a.telephone.trim(), courriel: a.courriel.trim(),
+      message: summary().slice(0, 1500), projet: est.projet,
       campaign: at.campaign, adset: at.adset, ad: at.ad
     };
   }
@@ -723,14 +791,12 @@
   function submit() {
     if (est.sending || est.submitted) return;          // jamais deux envois (ni deux Lead)
     if (hpInput.value) { finish(); return; }          // robot : on fait semblant sans rien envoyer
+    if (est.step !== LAST_STEP) return;
+    if (firstMissingStep() < LAST_STEP) { showStep(firstMissingStep(), -1); return; }
     if (Object.keys(errors()).length) {
       est.showErr = true; render();
       var first = $('[aria-invalid="true"]', form);
-      if (first) {
-        first.focus();
-        var k = first.getAttribute('data-field');
-        if (!$('[data-err="' + k + '"]', form) && ERR_MSG[k] && first.setCustomValidity) { first.setCustomValidity(ERR_MSG[k]); first.reportValidity(); }
-      }
+      if (first) first.focus();
       return;
     }
     var a = est.a;
@@ -740,11 +806,17 @@
     var data = new FormData(form);
     data.set('prenom', a.prenom.trim());
     data.set('nom', a.nom.trim());
-    data.set('message', a.message.trim().slice(0, 1500));
-    if (!a.message.trim()) data.delete('message');
+    // réponses de qualification : résumé dans « message » (colonne « Besoin » de la feuille) et un champ par question dans le courriel
+    data.set('message', summary().slice(0, 1500));
+    data.set('qualification', isQualified() ? 'QUALIFIE' : 'non qualifie');
+    data.set('objectif', answerLabel('probleme'));
+    data.set('proprietaire_batiment', answerLabel('proprietaire'));
+    data.set('nombre_fenetres', answerLabel('fenetres'));
+    data.set('delai_projet', answerLabel('delai'));
+    data.set('budget_prevu', answerLabel('budget'));
     data.set('type_de_projet', est.projet);
     data.set('source', isCommercial() ? 'landing-commercial' : 'landing-residentiel');
-    if (isCommercial()) data.set('_subject', 'Nouvelle demande d’estimation COMMERCIALE — DV Teinte');
+    data.set('_subject', 'Nouvelle demande d’estimation' + (isCommercial() ? ' COMMERCIALE' : '') + ' — DV Teinte (' + (isQualified() ? 'qualifiée' : 'non qualifiée') + ')');
     data.set('page', location.href);
     data.set('date', new Date().toISOString());
     // références Meta, utiles pour qualifier le lead plus tard
@@ -813,12 +885,27 @@
     return viaWeb3Forms(data).catch(function () { return viaFormSubmit(data); });
   }
 
+  // Meta : AUCUN événement de conversion pour un prospect non qualifié (les pubs optimisent sur « Lead »).
+  // Prospect qualifié : « Lead » + « QualifiedLead », une seule fois (même navigateur : pas de doublon pendant 24 h).
+  var CONV_KEY = 'dvteinte_conv_v1';
+  var convSent = false;
+  function alreadyConverted() {
+    if (convSent) return true;
+    try { return Date.now() - +(localStorage.getItem(CONV_KEY) || 0) < 24 * 3600 * 1000; } catch (e) { return false; }
+  }
   function trackLead(a, eventId, fbp, fbc) {
-    var commercial = isCommercial();
-    var contentName = commercial ? 'Estimation commerciale' : 'Estimation résidentielle';
-    var answers = { type_projet: est.projet };
-    // même eventId côté navigateur et côté serveur : Meta dédoublonne (le message du client n'est jamais envoyé à Meta)
-    track('Lead', Object.assign({ content_name: contentName, form_version: 'v7', vsl_variant: vslVariant, objectif: chosenGoal() }, answers), { eventID: eventId });
+    if (!isQualified() || alreadyConverted()) return;
+    convSent = true;
+    try { localStorage.setItem(CONV_KEY, String(Date.now())); } catch (e) {}
+    var contentName = isCommercial() ? 'Estimation commerciale' : 'Estimation résidentielle';
+    var params = { content_name: contentName, form_version: 'v8', type_projet: est.projet, vsl_variant: vslVariant };
+    var qualifiedId = 'qualified_' + eventId;
+    // mêmes identifiants côté navigateur et côté serveur : Meta dédoublonne (les coordonnées ne sont jamais envoyées en clair)
+    track('Lead', params, { eventID: eventId });
+    try {
+      if (typeof window.fbq === 'function') window.fbq('trackCustom', 'QualifiedLead', params, { eventID: qualifiedId });
+      (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: 'dv_QualifiedLead' }, params));
+    } catch (e) {}
     try {
       fetch('/api/capi-lead', {
         method: 'POST',
@@ -828,7 +915,8 @@
           eventId: eventId,
           eventSourceUrl: location.href,
           contentName: contentName,
-          answers: answers,
+          answers: { type_projet: est.projet },
+          qualification: { proprietaire: est.q.proprietaire, fenetres: est.q.fenetres, delai: est.q.delai, budget: est.q.budget },
           email: a.courriel.trim(),
           phone: a.telephone,
           firstName: a.prenom.trim(),
@@ -839,7 +927,6 @@
       }).catch(function () {});
     } catch (e) {}
   }
-
   function finish() {
     est.sending = false; est.submitted = true;
     form.hidden = true;
@@ -1039,24 +1126,8 @@
     });
   })();
 
-  /* ===== Formulaire : « Problème principal » (un seul choix, on peut le retirer) ===== */
-  (function initGoal() {
-    var chips = $$('[data-chip]');
-    var hid = $('[data-objectif]');
-    if (!chips.length || !hid) return;
-    var cur = -1;
-    function paint() {
-      chips.forEach(function (c, i) {
-        var on = i === cur;
-        c.setAttribute('aria-pressed', String(on));
-        c.style.background = on ? '#132A4A' : '#FFFFFF';
-        c.style.color = on ? '#FFFFFF' : '#080808';
-        c.style.borderColor = on ? '#132A4A' : '#CFCFCF';
-      });
-      hid.value = cur < 0 ? '' : chips[cur].textContent.trim();
-    }
-    chips.forEach(function (c, i) { c.addEventListener('click', function () { cur = cur === i ? -1 : i; paint(); }); });
-  })();
-
+  // reprise d'un brouillon : réponses conservées, jamais au-delà de la première question sans réponse
+  paintOptions();
+  showStep(Math.min(est.step, firstMissingStep()), 0);
   render();
 })();

@@ -1,10 +1,11 @@
 const {
   buildUserData, parseBody, sendEvent, hostAllowed, originAllowed, rateLimited,
-  validateIdentity, validEventId, validAnswers, clean, isJson
+  validateIdentity, validEventId, validAnswers, clean, isJson, isQualified
 } = require('./_meta');
 
-// Événement « Lead » envoyé par le serveur, avec le même event_id que le pixel du navigateur
-// (Meta dédoublonne). Le navigateur ne l'appelle qu'après un envoi réussi du formulaire.
+// Événements « Lead » et « QualifiedLead » envoyés par le serveur, avec les mêmes event_id que le pixel
+// du navigateur (Meta dédoublonne). Le navigateur ne l'appelle qu'après un envoi réussi du formulaire,
+// et seulement pour un prospect qualifié. La règle est revérifiée ici : sinon RIEN n'est envoyé à Meta.
 //
 // Route publique (aucune donnée privée n'en sort), donc protégée ainsi :
 //   405 mauvaise méthode · 403 origine étrangère · 429 trop d'appels · 415 pas du JSON
@@ -47,6 +48,11 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    if (!isQualified(body.qualification)) {
+      res.status(200).json({ success: true });
+      return;
+    }
+
     var forwardedFor = req.headers['x-forwarded-for'] || '';
     var clientIp = (forwardedFor.split(',')[0] || '').trim() || (req.socket && req.socket.remoteAddress) || '';
     var userAgent = clean(req.headers['user-agent'] || '', 400);
@@ -66,7 +72,7 @@ module.exports = async function handler(req, res) {
     var custom = validAnswers(body.answers);
     var contentName = clean(body.contentName, 100);
     if (contentName) custom.content_name = contentName;
-    custom.form_version = 'v6';
+    custom.form_version = 'v8';
     event.custom_data = custom;
 
     var eventId = validEventId(body.eventId);
@@ -75,7 +81,10 @@ module.exports = async function handler(req, res) {
       event.event_source_url = body.eventSourceUrl.slice(0, 500);
     }
 
-    var result = await sendEvent(pixelId, token, event);
+    var qualified = Object.assign({}, event, { event_name: 'QualifiedLead' });
+    if (eventId) qualified.event_id = 'qualified_' + eventId;
+
+    var result = await sendEvent(pixelId, token, [event, qualified]);
     if (!result.ok) {
       console.error('Meta CAPI error', result.json && result.json.error
         ? { code: result.json.error.code, message: result.json.error.message, trace: result.json.error.fbtrace_id }
