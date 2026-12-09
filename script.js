@@ -12,6 +12,22 @@
       window.dispatchEvent(new CustomEvent('dv:track', { detail: { event: ev, params: params || {} } }));
     } catch (e) {}
   }
+  /* ===== Google Ads : conversions Formulaire (dv_Lead) et Appel (dv_Contact) =====
+     Déclenchées par les mêmes appels track() qui poussent dv_Lead / dv_Contact dans dataLayer (événement « dv:track »).
+     Rien n'est envoyé tant que l'identifiant ou une étiquette contient REMPLACER_. Aucune donnée personnelle : seulement send_to. */
+  (function () {
+    var cfg = window.DV_GADS;
+    if (!cfg || typeof window.gtag !== 'function') return;
+    var ready = function (label) { return cfg.id && label && (cfg.id + label).indexOf('REMPLACER') === -1; };
+    var leadSent = false;   // un seul envoi réussi par chargement de page : pas de doublon de conversion Formulaire
+    window.addEventListener('dv:track', function (e) {
+      var ev = e.detail && e.detail.event;
+      try {
+        if (ev === 'Lead' && !leadSent && ready(cfg.lead)) { leadSent = true; window.gtag('event', 'conversion', { send_to: cfg.id + '/' + cfg.lead }); }
+        else if (ev === 'Contact' && ready(cfg.call)) { window.gtag('event', 'conversion', { send_to: cfg.id + '/' + cfg.call }); }
+      } catch (err) {}
+    });
+  })();
   /* ===== Suivi des clics sur les boutons d'action : seulement l'emplacement du bouton, aucune donnée personnelle ===== */
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[data-cta]') : null;

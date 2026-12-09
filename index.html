@@ -35,6 +35,20 @@
 /* Animations : préparées seulement si le visiteur accepte le mouvement. Si le script du site n'a pas démarré quand le visiteur défile, ou après 3 s, tout s'affiche sans animation. */
 (function(){try{var d=document.documentElement;if(!('IntersectionObserver' in window)||!window.matchMedia||!matchMedia('(prefers-reduced-motion: no-preference)').matches)return;d.classList.add('motion');var off=function(){if(!window.__dvMotion)d.classList.remove('motion');removeEventListener('scroll',off);};addEventListener('scroll',off,{passive:true});setTimeout(off,3000);}catch(e){}})();
 </script>
+<!-- Google Ads (gtag.js) : identifiant et étiquettes de conversion ici seulement. Rien n'est chargé tant qu'il reste un REMPLACER_. -->
+<script>
+window.DV_GADS = { id: 'AW-REMPLACER_ID_COMPTE', lead: 'REMPLACER_LABEL_FORMULAIRE', call: 'REMPLACER_LABEL_APPEL' };
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+(function () {
+  var id = window.DV_GADS.id;
+  if (id.indexOf('REMPLACER') !== -1) return;
+  var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+  document.head.appendChild(s);
+  gtag('js', new Date());
+  gtag('config', id, { allow_enhanced_conversions: false });   // aucune donnée personnelle envoyée à Google
+})();
+</script>
 <!-- Meta Pixel Code -->
 <script>
 !function(f,b,e,v,n,t,s)
