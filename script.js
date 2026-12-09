@@ -234,9 +234,9 @@
     sticky.classList.toggle('is-on', showSticky);
   }
   function setMenu(open) {
-    state.menuOpen = open && mq.matches;
-    mobileNav.hidden = !state.menuOpen;
-    menuBtn.setAttribute('aria-expanded', String(state.menuOpen));
+    state.menuOpen = !!(open && mq.matches && mobileNav);
+    if (mobileNav) mobileNav.hidden = !state.menuOpen;
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', String(state.menuOpen));
     paintChrome();
   }
   function onScroll() {
@@ -246,7 +246,7 @@
     paintChrome();
   }
   window.addEventListener('scroll', onScroll, { passive: true });
-  menuBtn.addEventListener('click', function () { setMenu(!state.menuOpen); });
+  if (menuBtn) menuBtn.addEventListener('click', function () { setMenu(!state.menuOpen); });   // menu retiré de la page d'accueil
   $$('[data-menu-close]').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.menuOpen) setMenu(false); });
   var onMq = function () { if (!mq.matches) setMenu(false); else paintChrome(); };
