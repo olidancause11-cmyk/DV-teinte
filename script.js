@@ -524,21 +524,20 @@
     });
   }
 
-  /* ===== Formulaire d’estimation : qualification en 6 étapes (une question par étape, puis les coordonnées) ===== */
+  /* ===== Formulaire d’estimation : qualification en 5 étapes (une question par étape, puis les coordonnées) ===== */
   var form = $('[data-est-form]');
   var section = $('[data-est-section]');
   if (!form) return;
 
   var KEY = 'dvteinte_estimation_v8';
-  var LAST_STEP = 6;
-  var QUESTIONS = ['probleme', 'proprietaire', 'fenetres', 'delai', 'budget'];   // étapes 1 à 5, dans l'ordre
-  // Réponses qui qualifient un prospect : les QUATRE conditions doivent être remplies (le problème ne compte pas).
+  var LAST_STEP = 5;
+  var QUESTIONS = ['probleme', 'proprietaire', 'fenetres', 'delai'];   // étapes 1 à 4, dans l'ordre (étape 5 : coordonnées)
+  // Réponses qui qualifient un prospect : les TROIS conditions doivent être remplies (le problème ne compte pas).
   // La même règle est revérifiée côté serveur (api/_meta.js) : les deux listes doivent rester identiques.
   var QUALIFYING = {
     proprietaire: ['oui'],
     fenetres: ['3-5', '6-10', '11-plus'],
-    delai: ['des-que-possible', '2-semaines', '30-jours'],
-    budget: ['500-1000', '1000-2000', '2000-plus']
+    delai: ['des-que-possible', '2-semaines', '30-jours']
   };
   var est = {
     showErr: false, sending: false, submitted: false,
@@ -595,7 +594,7 @@
     var found = optionsOf(key).filter(function (b) { return b.getAttribute('data-v') === est.q[key]; })[0];
     return found ? found.textContent.trim() : '';
   }
-  // première question sans réponse valide (6 = toutes répondues)
+  // première question sans réponse valide (5 = toutes répondues)
   function firstMissingStep() {
     for (var i = 0; i < QUESTIONS.length; i++) if (!answerLabel(QUESTIONS[i])) return i + 1;
     return LAST_STEP;
@@ -606,7 +605,7 @@
   function summary() {
     return 'Qualification : ' + (isQualified() ? 'QUALIFIÉ' : 'non qualifié') +
       ' | Problème : ' + answerLabel('probleme') + ' | Propriétaire : ' + answerLabel('proprietaire') +
-      ' | Fenêtres : ' + answerLabel('fenetres') + ' | Délai : ' + answerLabel('delai') + ' | Budget : ' + answerLabel('budget');
+      ' | Fenêtres : ' + answerLabel('fenetres') + ' | Délai : ' + answerLabel('delai');
   }
   function paintOptions() {
     QUESTIONS.forEach(function (key) {
@@ -813,7 +812,6 @@
     data.set('proprietaire_batiment', answerLabel('proprietaire'));
     data.set('nombre_fenetres', answerLabel('fenetres'));
     data.set('delai_projet', answerLabel('delai'));
-    data.set('budget_prevu', answerLabel('budget'));
     data.set('type_de_projet', est.projet);
     data.set('source', isCommercial() ? 'landing-commercial' : 'landing-residentiel');
     data.set('_subject', 'Nouvelle demande d’estimation' + (isCommercial() ? ' COMMERCIALE' : '') + ' — DV Teinte (' + (isQualified() ? 'qualifiée' : 'non qualifiée') + ')');
@@ -916,7 +914,7 @@
           eventSourceUrl: location.href,
           contentName: contentName,
           answers: { type_projet: est.projet },
-          qualification: { proprietaire: est.q.proprietaire, fenetres: est.q.fenetres, delai: est.q.delai, budget: est.q.budget },
+          qualification: { proprietaire: est.q.proprietaire, fenetres: est.q.fenetres, delai: est.q.delai },
           email: a.courriel.trim(),
           phone: a.telephone,
           firstName: a.prenom.trim(),
