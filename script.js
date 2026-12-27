@@ -742,25 +742,27 @@
     track('Contact', { method: 'appel', cta_location: link.getAttribute('data-cta') || 'autre', campaign: at.campaign, adset: at.adset, ad: at.ad });
   });
 
-  /* ----- Canal direct vers la feuille (Google Apps Script) : la demande est enregistrée même si les services de courriel sont en panne ----- */
-  var SHEET_URL = 'https://script.google.com/macros/s/AKfycbxeuyRaBoC6KFYjYLYAl8fIDSJIW1YC8jB4fOK5TwLjGXSh2c7fEyqS7rPKbztZ1aGh/exec';     // adresse de l'application web Apps Script (vide = canal désactivé)
-  var SHEET_TOKEN = '061af63686ab8a97f58449939a631ce2f149c872f39f5b41';   // jeton partagé : il filtre le bruit, la vraie validation se fait côté Apps Script
+  /* ----- Canal direct vers GoHighLevel (webhook entrant du sous-compte DV Teinte) : la demande est enregistrée même si les services de courriel sont en panne ----- */
+  var GHL_URL = 'https://services.leadconnectorhq.com/hooks/BzCfuEIUrmkmEn9MJgwq/webhook-trigger/dfcac142-5994-5a22-8167-10873e2f7cea';   // vide = canal désactivé
   var OUTBOX_KEY = 'dvteinte_outbox_v1';
+  function ghlPhone(v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (d.length === 11 && d[0] === '1') d = d.slice(1);
+    return d.length === 10 ? '+1' + d : String(v || '').trim();
+  }
   function sheetPayload(a, eventId, at) {
     return {
-      token: SHEET_TOKEN, hp: '', eventId: eventId,
-      prenom: a.prenom.trim(), nom: a.nom.trim() || '—', telephone: a.telephone.trim(), courriel: a.courriel.trim(),
-      message: summary().slice(0, 1500), projet: est.projet,
+      first_name: a.prenom.trim(), last_name: a.nom.trim(), phone: ghlPhone(a.telephone), email: a.courriel.trim(),
+      message: summary().slice(0, 1500), projet: est.projet, eventId: eventId,
       campaign: at.campaign, adset: at.adset, ad: at.ad
     };
   }
-  // Succès seulement si Apps Script répond {"ok":true} (demande validée ET enregistrée).
+  // Succès seulement si GHL répond 2xx (la demande est reçue ; le workflow GHL crée le contact, l'opportunité et la note).
   function saveToSheet(payload) {
-    if (!SHEET_URL) return Promise.reject(new Error('inactif'));
+    if (!GHL_URL) return Promise.reject(new Error('inactif'));
     return withTimeout(12000, function (signal) {
-      return fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: signal })
-        .then(function (res) { return res.json(); })
-        .then(function (j) { if (!j || j.ok !== true) throw new Error('refusé'); });
+      return fetch(GHL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: signal })
+        .then(function (res) { if (!res.ok) throw new Error('refusé'); });
     });
   }
   // Reprise : si tous les envois échouent, la demande est gardée 24 h sur l'appareil et renvoyée au prochain chargement de la page.
@@ -837,7 +839,7 @@
         finish();
       })
       .catch(function () {
-        if (SHEET_URL) outboxSave(payload);
+        if (GHL_URL) outboxSave(payload);
         est.sending = false; render(); showSendError(true);
       });
   }
