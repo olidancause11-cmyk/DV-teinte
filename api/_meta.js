@@ -73,12 +73,11 @@ function validAnswers(a) {
   return out;
 }
 
-// Qualification d'un prospect : les QUATRE conditions sont obligatoires (mêmes listes que dans script.js).
+// Qualification d'un prospect : les TROIS conditions sont obligatoires (mêmes listes que dans script.js).
 var QUALIFYING = {
   proprietaire: ['oui'],
   fenetres: ['3-5', '6-10', '11-plus'],
-  delai: ['des-que-possible', '2-semaines', '30-jours'],
-  budget: ['500-1000', '1000-2000', '2000-plus']
+  delai: ['des-que-possible', '2-semaines', '30-jours']
 };
 function isQualified(q) {
   if (!q || typeof q !== 'object' || Array.isArray(q)) return false;

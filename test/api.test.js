@@ -39,7 +39,7 @@ const good = () => ({
   phone: '450 802-9892', email: 'Marie@Example.com', firstName: 'Marie', lastName: 'Tremblay',
   eventId: '123e4567-e89b-12d3-a456-426614174000', eventSourceUrl: 'https://dvteinte.com/?fbclid=x',
   contentName: 'Estimation résidentielle', answers: { type_projet: 'Résidentiel' },
-  qualification: { proprietaire: 'oui', fenetres: '3-5', delai: '30-jours', budget: '500-1000' }
+  qualification: { proprietaire: 'oui', fenetres: '3-5', delai: '30-jours' }
 });
 const SECRET = 'un-secret-assez-long-123456';
 
@@ -135,11 +135,19 @@ test('lead : prospect qualifié = Lead + QualifiedLead, une seule requête, iden
   assert.equal(events[1].event_id, 'qualified_' + events[0].event_id);
 });
 
+test('lead : le budget ne compte plus (un ancien formulaire qui l\'envoie reste qualifié)', async () => {
+  mockEnv();
+  const b = good(); b.qualification.budget = 'moins-500';
+  const r = await call(lead, { body: b });
+  assert.equal(r.code, 200); assert.equal(metaCalls.length, 1);
+  assert.deepEqual(metaCalls[0].body.data.map((e) => e.event_name), ['Lead', 'QualifiedLead']);
+});
+
 test('lead : chaque réponse disqualifiante (ou absente) = rien n\'est envoyé à Meta', async () => {
   mockEnv();
   const cases = [
-    { proprietaire: 'non' }, { fenetres: '1-2' }, { delai: 'prochains-mois' }, { delai: 'renseignement' }, { budget: 'moins-500' },
-    { budget: undefined }, { fenetres: ['3-5'] }
+    { proprietaire: 'non' }, { fenetres: '1-2' }, { delai: 'prochains-mois' }, { delai: 'renseignement' },
+    { delai: undefined }, { fenetres: ['3-5'] }
   ];
   for (const c of cases) {
     const b = good(); Object.assign(b.qualification, c);
